@@ -19,8 +19,8 @@ client.on('data', (data) => {
     
     if (message === 'OK_LOGIN') {
         console.log('[CLIENT] Login Autorizado!');
-        // Se autorizado, requisita de forma s\u00edncrona o arquivo com cota\u00e7\u00f5es
-        console.log('[CLIENT] Solicitando DOWNLOAD do arquivo de cota\u00e7\u00f5es...');
+        // Se autorizado, requisita de forma síncrona o arquivo com cotações
+        console.log('[CLIENT] Solicitando DOWNLOAD do arquivo de cotações...');
         client.write('DOWNLOAD');
     } else if (message.startsWith('FILE\n')) {
         console.log('\n==================================');
@@ -38,7 +38,7 @@ client.on('data', (data) => {
 });
 
 client.on('close', () => {
-    console.log('[CLIENT] Conex\u00e3o encerrada.');
+    console.log('[CLIENT] Conexão encerrada.');
 });
 
 client.on('error', (err) => {
