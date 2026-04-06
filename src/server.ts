@@ -4,13 +4,18 @@ import * as path from 'path';
 
 const PORT = 3000;
 const REPLICA_PORT = 3001;
-const REPLICA_HOST = 'localhost'; // Trocar para o IP da r\u00e9plica se em rede local
+// Permite passar o IP da réplica via argumento: npx ts-node src/server.ts 192.168.x.x
+const REPLICA_HOST = process.argv[2] || 'localhost'; 
 const SERVER_FILE = path.join(__dirname, '../data/acoes.txt');
 
 function syncWithReplica(): Promise<void> {
     return new Promise((resolve, reject) => {
         const replicaSocket = new net.Socket();
-        
+        const timeout = setTimeout(() => {
+            replicaSocket.destroy();
+            reject(new Error('Timeout na sincroniza\u00e7\u00e3o com a r\u00e9plica'));
+        }, 5000); // 5 segundos de espera
+
         replicaSocket.connect(REPLICA_PORT, REPLICA_HOST, () => {
             console.log('[SERVER] Conectado \u00e0 r\u00e9plica. Enviando atualiza\u00e7\u00e3o...');
             const localContent = fs.readFileSync(SERVER_FILE, 'utf-8');
@@ -20,6 +25,7 @@ function syncWithReplica(): Promise<void> {
         replicaSocket.on('data', (data) => {
             if (data.toString() === 'UPDATE_OK') {
                 console.log('[SERVER] Confirma\u00e7\u00e3o da r\u00e9plica: UPDATE_OK');
+                clearTimeout(timeout);
                 replicaSocket.destroy();
                 resolve();
             }
@@ -27,6 +33,7 @@ function syncWithReplica(): Promise<void> {
 
         replicaSocket.on('error', (err) => {
             console.error('[SERVER] Falha ao contatar a r\u00e9plica:', err.message);
+            clearTimeout(timeout);
             reject(err);
         });
     });
@@ -35,7 +42,11 @@ function syncWithReplica(): Promise<void> {
 function fetchFromReplica(): Promise<string> {
     return new Promise((resolve, reject) => {
         const replicaSocket = new net.Socket();
-        
+        const timeout = setTimeout(() => {
+            replicaSocket.destroy();
+            reject(new Error('Timeout no download da r\u00e9plica'));
+        }, 5000);
+
         replicaSocket.connect(REPLICA_PORT, REPLICA_HOST, () => {
              replicaSocket.write('DOWNLOAD');
         });
@@ -43,12 +54,14 @@ function fetchFromReplica(): Promise<string> {
         replicaSocket.on('data', (data) => {
             const message = data.toString();
             if (message.startsWith('DATA\n')) {
+                clearTimeout(timeout);
                 replicaSocket.destroy();
                 resolve(message.replace('DATA\n', ''));
             }
         });
 
         replicaSocket.on('error', (err) => {
+             clearTimeout(timeout);
              reject(err);
         });
     });

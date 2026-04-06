@@ -1,6 +1,7 @@
 import * as net from 'net';
 
-const HOST = 'localhost'; // Configurar IP do servidor para teste distribu\u00eddo
+// Permite passar o IP do servidor via argumento: npx ts-node src/client.ts 192.168.x.y
+const HOST = process.argv[2] || 'localhost'; 
 const PORT = 3000;
 
 const client = new net.Socket();
